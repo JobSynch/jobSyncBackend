@@ -1,0 +1,75 @@
+name: cr-copilot-runtime
+on:
+  workflow_dispatch:
+
+jobs:
+  copilot_requests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      copilot-requests: write
+    steps:
+      - name: probe-runtime-endpoints-copilot-requests-write
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          probe() {
+            name="$1"; url="$2"
+            echo "===== $name GET $url"
+            hdr="/tmp/hdr_${name}.txt"; body="/tmp/body_${name}.json"
+            code=$(curl -sS -D "$hdr" -o "$body" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2026-03-10" \
+              "$url")
+            echo "HTTP_CODE=$code"
+            echo "X_ACCEPTED_GITHUB_PERMISSIONS=$(grep -i '^x-accepted-github-permissions:' "$hdr" | tr -d '\r' || true)"
+            echo "X_GITHUB_REQUEST_ID=$(grep -i '^x-github-request-id:' "$hdr" | tr -d '\r' || true)"
+            head -c 4000 "$body"
+            echo
+          }
+          probe INSTALL "https://api.github.com/copilot_internal/installation"
+          probe USER "https://api.github.com/copilot_internal/user"
+          probe V2TOKEN "https://api.github.com/copilot_internal/v2/token"
+          probe MANAGED "https://api.github.com/copilot_internal/managed_settings"
+          probe CONTENT_EXCLUSION "https://api.github.com/copilot_internal/content_exclusion"
+          probe TEAM_CUST "https://api.github.com/copilot_internal/team_customizations"
+          probe EMBED "https://api.github.com/copilot_internal/embeddings_index"
+          probe SUBSCRIBE "https://api.github.com/copilot_internal/subscribe_limited_user"
+          probe CONTROL "https://api.github.com/repos/JobSynch/jobSyncBackend"
+
+  contents_only:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: probe-runtime-endpoints-contents-read-only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          probe() {
+            name="$1"; url="$2"
+            echo "===== $name GET $url"
+            hdr="/tmp/hdr_${name}.txt"; body="/tmp/body_${name}.json"
+            code=$(curl -sS -D "$hdr" -o "$body" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2026-03-10" \
+              "$url")
+            echo "HTTP_CODE=$code"
+            echo "X_ACCEPTED_GITHUB_PERMISSIONS=$(grep -i '^x-accepted-github-permissions:' "$hdr" | tr -d '\r' || true)"
+            echo "X_GITHUB_REQUEST_ID=$(grep -i '^x-github-request-id:' "$hdr" | tr -d '\r' || true)"
+            head -c 4000 "$body"
+            echo
+          }
+          probe INSTALL "https://api.github.com/copilot_internal/installation"
+          probe USER "https://api.github.com/copilot_internal/user"
+          probe V2TOKEN "https://api.github.com/copilot_internal/v2/token"
+          probe MANAGED "https://api.github.com/copilot_internal/managed_settings"
+          probe CONTENT_EXCLUSION "https://api.github.com/copilot_internal/content_exclusion"
+          probe TEAM_CUST "https://api.github.com/copilot_internal/team_customizations"
+          probe EMBED "https://api.github.com/copilot_internal/embeddings_index"
+          probe SUBSCRIBE "https://api.github.com/copilot_internal/subscribe_limited_user"
+          probe CONTROL "https://api.github.com/repos/JobSynch/jobSyncBackend"
